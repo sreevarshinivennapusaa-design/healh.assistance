@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Smart daily healthcare assistance — score, context-aware tips, and AI chat." />
+  <title>AI Health Assistant — Daily Care</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/styles.css" />
+</head>
+<body>
+  <!-- Full-screen sign-in (Firebase). Main app hidden until authenticated. -->
+  <div id="auth-gate" class="auth-gate">
+    <div class="auth-gate-bg" aria-hidden="true"></div>
+    <div class="auth-layout">
+      <div class="auth-brand-panel">
+        <div class="auth-brand-inner">
+          <span class="auth-brand-mark" aria-hidden="true"></span>
+          <h1 class="auth-brand-title">AI Health Assistant</h1>
+          <p class="auth-brand-lead">Your wellness, synced securely. Track sleep, water, mood, and streaks — pick up where you left off on any device.</p>
+          <ul class="auth-brand-points">
+            <li>Cloud backup with Firebase</li>
+            <li>Private to your account</li>
+            <li>Same smart scoring &amp; chat</li>
+          </ul>
+        </div>
+      </div>
+      <div class="auth-form-panel">
+        <div id="auth-loading" class="auth-loading">
+          <div class="auth-spinner" aria-hidden="true"></div>
+          <p>Checking your session…</p>
+        </div>
+        <div id="auth-setup-missing" class="auth-card auth-card--narrow" hidden>
+          <h2 class="auth-card-title">Firebase not configured</h2>
+          <p class="auth-card-text">Add your web app keys to a <code>.env</code> file (see <code>env.example</code>), restart the API server, and enable Email/Password (and Google if you like) in Firebase Console → Authentication.</p>
+          <p class="auth-card-text">Deploy <code>firestore.rules</code> so users can only access their own data.</p>
+        </div>
+        <div id="auth-card" class="auth-card" hidden>
+          <div class="auth-card-head">
+            <h2 class="auth-card-title" id="auth-card-heading">Welcome back</h2>
+            <p class="auth-card-sub">Sign in to load your saved dashboard.</p>
+          </div>
+          <div class="auth-tabs" role="tablist" aria-label="Account">
+            <button type="button" class="auth-tab auth-tab--active" id="auth-tab-signin" role="tab" aria-selected="true">Sign in</button>
+            <button type="button" class="auth-tab" id="auth-tab-signup" role="tab" aria-selected="false">Create account</button>
+          </div>
+          <p id="auth-error" class="auth-error" role="alert" hidden></p>
+          <form id="auth-form" class="auth-form" novalidate>
+            <label class="auth-field">
+              <span>Email</span>
+              <input type="email" id="auth-email" class="auth-input" autocomplete="email" required placeholder="you@example.com" />
+            </label>
+            <label class="auth-field">
+              <span>Password</span>
+              <input type="password" id="auth-password" class="auth-input" autocomplete="current-password" required minlength="6" placeholder="••••••••" />
+            </label>
+            <button type="submit" class="btn btn-primary btn-block auth-submit" id="auth-submit">Sign in</button>
+          </form>
+          <div class="auth-divider"><span>or</span></div>
+          <button type="button" class="btn btn-secondary btn-block auth-google" id="auth-google">
+            <span class="auth-google-icon" aria-hidden="true">G</span> Continue with Google
+          </button>
+          <p class="auth-foot">Educational demo — not medical advice.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell" hidden>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <div>
+          <span class="brand-name">AI Health Assistant</span>
+          <span class="brand-tag">Smart daily care</span>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Primary">
+        <a href="#dashboard">Dashboard</a>
+        <a href="#assistant">Chatbot</a>
+        <a href="#tools">Tools</a>
+      </nav>
+      <div class="header-actions">
+        <span class="header-user" id="header-user" aria-live="polite"></span>
+        <button type="button" class="btn btn-ghost btn-small" id="btn-sign-out">Sign out</button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to light theme" title="Theme">
+          <span class="theme-toggle-track" aria-hidden="true">
+            <span class="theme-toggle-thumb"></span>
+          </span>
+          <span class="theme-toggle-label" aria-hidden="true"><span class="theme-icon-dark">🌙</span><span class="theme-icon-light">☀️</span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="disclaimer-banner" role="status">
+    <strong>Not medical advice.</strong> This tool is for education and wellness support only. Always consult a qualified clinician for diagnosis and treatment.
+  </div>
+
+  <main id="main">
+    <section class="hero">
+      <div class="hero-content">
+        <h1>More than a <em>tracker</em></h1>
+        <p class="hero-lead">
+          <strong class="hero-tagline">Our system is not just a tracker — it’s a smart assistant that gives context-aware and personalized health suggestions.</strong>
+          Log sleep, water, steps, and mood; add weather with your location, pick a mode (student, fitness, weight loss), and use the chatbot for quick guidance.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#dashboard">Open dashboard</a>
+          <a class="btn btn-ghost" href="#assistant">Ask the chatbot</a>
+        </div>
+      </div>
+      <div class="hero-card" aria-hidden="true">
+        <div class="hero-stat-row">
+          <div class="hero-stat">
+            <span class="stat-value" id="hero-score">—</span>
+            <span class="stat-label">health score</span>
+          </div>
+          <div class="hero-stat hero-stat-streak">
+            <span class="stat-value" id="hero-streak">0</span>
+            <span class="stat-label"><span class="streak-flame" aria-hidden="true">🔥</span> day streak</span>
+          </div>
+        </div>
+        <div class="streak-badges" id="streak-badges" aria-label="Daily streak milestones"></div>
+        <p class="hero-card-text">Log sleep, water, steps, and mood — get a clear score and tailored tips.</p>
+      </div>
+    </section>
+
+    <section id="dashboard" class="section panel dashboard-panel">
+      <div class="section-head">
+        <h2>Wellness dashboard</h2>
+        <p>Enter today’s numbers. Your score (0–100) updates with smart suggestions. Weather uses your approximate location when you allow it.</p>
+      </div>
+
+      <div id="alert-strip" class="alert-strip" role="status" aria-live="polite" hidden></div>
+
+      <div class="dashboard-grid">
+        <div class="dash-col dash-inputs">
+          <h3 class="dash-title"><span class="dash-icon" aria-hidden="true">📝</span> Daily health input</h3>
+          <label class="field">
+            <span>Personalized mode 🧍‍♂️</span>
+            <select id="profile-mode" class="input" aria-label="Personalized wellness mode">
+              <option value="general">General</option>
+              <option value="student">Student</option>
+              <option value="fitness">Fitness</option>
+              <option value="weight_loss">Weight loss</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Sleep (hours) 😴</span>
+            <input type="range" id="sleep-hours" class="range" min="0" max="12" step="0.5" value="7" />
+            <output id="sleep-out" for="sleep-hours">7 h</output>
+          </label>
+          <div class="field">
+            <span>Water (glasses) 💧</span>
+            <div class="stepper-row">
+              <button type="button" class="btn btn-secondary btn-small" id="water-minus" aria-label="Decrease glasses">−</button>
+              <span class="stepper-value" id="water-count">0</span>
+              <span class="stepper-suffix">/ 8</span>
+              <button type="button" class="btn btn-secondary btn-small" id="water-add" aria-label="Increase glasses">+</button>
+              <button type="button" class="btn btn-ghost btn-small" id="water-reset">Reset</button>
+            </div>
+          </div>
+          <label class="field">
+            <span>Steps 🚶</span>
+            <input type="number" id="steps-input" class="input" min="0" max="100000" step="100" placeholder="e.g. 6500" />
+          </label>
+          <div class="field">
+            <span>Mood 😊</span>
+            <div class="mood-row" id="mood-row" role="radiogroup" aria-label="Today mood"></div>
+          </div>
+          <button type="button" class="btn btn-primary btn-block" id="btn-save-dashboard">Save &amp; refresh score</button>
+        </div>
+
+        <div class="dash-col dash-score">
+          <h3 class="dash-title"><span class="dash-icon" aria-hidden="true">📊</span> Health score</h3>
+          <div class="meter-wrap">
+            <svg class="score-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="score-ring-bg" cx="60" cy="60" r="52" fill="none" transform="rotate(-90 60 60)" />
+              <circle id="score-ring-fg" class="score-ring-fg" cx="60" cy="60" r="52" fill="none" transform="rotate(-90 60 60)" />
+            </svg>
+            <div class="meter-center">
+              <span class="meter-value" id="score-value">—</span>
+              <span class="meter-label" id="score-band">—</span>
+            </div>
+          </div>
+          <p class="meter-hint" id="score-hint">Save your inputs to compute your score. 80+ Good · 50–79 Moderate · &lt;50 Poor</p>
+        </div>
+      </div>
+
+      <div class="weather-card">
+        <div class="weather-head">
+          <h3 class="dash-title"><span class="dash-icon" aria-hidden="true">🌦️</span> Weather context</h3>
+          <button type="button" class="btn btn-secondary btn-small" id="btn-weather-loc">Use my location</button>
+        </div>
+        <p class="weather-status" id="weather-status">Location not set — tips will skip weather until you share location or the server provides temperature.</p>
+      </div>
+
+      <div class="suggestions-block">
+        <h3 class="dash-title"><span class="dash-icon" aria-hidden="true">🧠</span> Smart suggestions</h3>
+        <ul class="suggestion-list" id="suggestion-list">
+          <li class="suggestion-placeholder">Enter data and save to see personalized suggestions.</li>
+        </ul>
+      </div>
+
+      <div class="email-report-block">
+        <h3 class="dash-title"><span class="dash-icon" aria-hidden="true">✉️</span> Email your report</h3>
+        <p class="email-report-sub">We’ll email your latest saved score and suggestions to your signed-in account email.</p>
+        <button type="button" class="btn btn-secondary btn-block" id="btn-email-report" disabled>
+          Send email report
+        </button>
+        <p class="tool-result" id="email-report-status" aria-live="polite" hidden></p>
+      </div>
+
+      <div class="weekly-block">
+        <h3 class="dash-title"><span class="dash-icon" aria-hidden="true">📈</span> Weekly progress</h3>
+        <p class="weekly-intro">Last 7 days — your saved health scores (synced to your account).</p>
+        <div class="weekly-chart" id="weekly-chart" role="img" aria-label="Weekly health scores"></div>
+      </div>
+
+      <div class="trends-block">
+        <h3 class="dash-title"><span class="dash-icon" aria-hidden="true">📉</span> Habits at a glance</h3>
+        <p class="trends-intro">Sleep trend (line) and water glasses (bars) from your last seven saved days — synced with your account.</p>
+        <div class="trends-grid">
+          <article class="trend-card">
+            <h4 class="trend-card-title">Sleep trend</h4>
+            <div class="chart-canvas-wrap">
+              <canvas id="chart-sleep" aria-label="Sleep hours over the last week"></canvas>
+            </div>
+          </article>
+          <article class="trend-card">
+            <h4 class="trend-card-title">Water intake</h4>
+            <div class="chart-canvas-wrap">
+              <canvas id="chart-water" aria-label="Water glasses over the last week"></canvas>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="tomorrow-block">
+        <h3 class="dash-title"><span class="dash-icon" aria-hidden="true">🌤️</span> Tomorrow preview</h3>
+        <p class="tomorrow-intro">Uses your recent days logs plus tomorrow’s temperature forecast (when location is enabled).</p>
+        <div class="tomorrow-actions">
+          <button type="button" class="btn btn-primary" id="btn-tomorrow-suggestions">
+            Get tomorrow suggestions
+          </button>
+          <p class="tool-result" id="tomorrow-status" aria-live="polite"></p>
+        </div>
+        <ul class="suggestion-list" id="tomorrow-suggestion-list">
+          <li class="suggestion-placeholder">Click “Get tomorrow suggestions” to generate a preview.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="assistant" class="section panel">
+      <div class="section-head">
+        <h2>Chatbot assistant 🤖</h2>
+        <p>Ask in plain language — answers combine pattern understanding, symptom keywords, and (when the server runs) your disease dataset. Pick a language for replies.</p>
+      </div>
+
+      <div class="assistant-grid">
+        <div class="chat-card">
+          <label class="field">
+            <span>Language</span>
+            <select id="language" class="input"></select>
+          </label>
+          <label class="field">
+            <span>Your message</span>
+            <textarea id="query" class="input textarea" rows="4" placeholder="e.g. I feel tired · What should I eat? · I have a headache… (Ctrl+Enter to send)"></textarea>
+          </label>
+          <div class="quick-prompts" aria-label="Quick prompts">
+            <span class="quick-label">Try:</span>
+            <button type="button" class="chip-btn" data-q="I feel tired">I feel tired</button>
+            <button type="button" class="chip-btn" data-q="What should I eat?">What should I eat?</button>
+            <button type="button" class="chip-btn" data-q="How can I sleep better?">Sleep tips</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="btn-assistant">Get answer</button>
+          </div>
+          <p class="hint" id="api-hint">Start the API server (<code>uvicorn api_server:app --reload</code>) on port 8000 for dataset-backed semantic matches plus full replies.</p>
+        </div>
+
+        <div class="chat-log-card">
+          <h3>Conversation</h3>
+          <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+          <button type="button" class="btn btn-ghost btn-small" id="btn-clear">Clear chat</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="tools" class="section panel">
+      <div class="section-head">
+        <h2>Wellness tools</h2>
+        <p>Quick calculators and reminders — offline, in your browser.</p>
+      </div>
+      <div class="tools-grid">
+        <article class="tool-card">
+          <h3>BMI calculator</h3>
+          <label class="field"><span>Height (cm)</span><input type="number" id="bmi-h" class="input" min="50" max="250" placeholder="170" /></label>
+          <label class="field"><span>Weight (kg)</span><input type="number" id="bmi-w" class="input" min="20" max="300" placeholder="70" /></label>
+          <button type="button" class="btn btn-primary" id="bmi-calc">Calculate</button>
+          <p class="tool-result" id="bmi-result" aria-live="polite"></p>
+        </article>
+        <article class="tool-card">
+          <h3>Medication reminder</h3>
+          <p class="tool-desc">Set a one-time reminder (browser notification). Grant permission when asked.</p>
+          <label class="field"><span>Reminder in (minutes)</span><input type="number" id="med-min" class="input" min="1" max="1440" value="60" /></label>
+          <label class="field"><span>Label</span><input type="text" id="med-label" class="input" placeholder="Take vitamin D" /></label>
+          <button type="button" class="btn btn-secondary" id="med-remind">Schedule</button>
+          <p class="tool-result" id="med-status" aria-live="polite"></p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>© <span id="year"></span> AI Health Assistant · Educational use only</p>
+  </footer>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" crossorigin="anonymous"></script>
+  <script src="/assets/app.js" type="module"></script>
+</body>
+</html>
